@@ -19,3 +19,4 @@ const LegalPolicySchema = new mongoose.Schema({
 });
 
 export const LegalPolicy = mongoose.models.LegalPolicy || mongoose.model('LegalPolicy', LegalPolicySchema);
+export default LegalPolicy;

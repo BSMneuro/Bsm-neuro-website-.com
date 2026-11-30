@@ -61,4 +61,5 @@ BookingSchema.index({ date: 1, doctorId: 1 });
 BookingSchema.index({ patientPhone: 1 });
 
 export const Booking = mongoose.models.Booking || mongoose.model('Booking', BookingSchema);
+export default Booking;
 

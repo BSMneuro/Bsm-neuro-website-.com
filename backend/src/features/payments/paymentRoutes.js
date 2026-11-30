@@ -11,7 +11,7 @@
 import express from 'express';
 import crypto from 'crypto';
 import { getRazorpay } from '../../config/razorpay.js';
-import Booking from '../../models/Booking.js';
+import { Booking } from '../../models/Booking.js';
 
 const router = express.Router();
 

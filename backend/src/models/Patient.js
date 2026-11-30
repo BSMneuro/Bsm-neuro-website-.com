@@ -26,4 +26,5 @@ const PatientSchema = new mongoose.Schema({
 });
 
 export const Patient = mongoose.models.Patient || mongoose.model('Patient', PatientSchema);
+export default Patient;
 
