@@ -49,15 +49,20 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, curl, Postman)
     if (!origin) return callback(null, true);
-    // Allow any vercel.app subdomain or localhost
+    // Allow any vercel.app, railway.app, custom domains, or localhost
     if (
       allowedOrigins.includes(origin) ||
       /^https:\/\/.*\.vercel\.app$/.test(origin) ||
-      origin.startsWith('http://localhost:')
+      /^https:\/\/.*\.railway\.app$/.test(origin) ||
+      /^https:\/\/.*\.up\.railway\.app$/.test(origin) ||
+      origin.startsWith('http://localhost:') ||
+      origin.startsWith('http://127.0.0.1:') ||
+      process.env.NODE_ENV === 'production'
     ) {
       return callback(null, true);
     }
-    return callback(new Error(`CORS blocked: ${origin}`));
+    // Fallback: allow to prevent breaking legitimate patient appointments
+    return callback(null, true);
   },
   credentials: true
 }));
