@@ -266,7 +266,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLega
             className="inline-flex items-center gap-1.5 text-white/50 hover:text-emerald-300 transition-colors cursor-pointer hover:underline text-xs"
           >
             <Phone className="w-3.5 h-3.5 text-emerald-400/70" />
-            <span>Contact the velopers</span>
+            <span>Contact the Developers</span>
           </button>
         </div>
 
