@@ -244,10 +244,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLega
         </div>
 
         {/* Developer Mark: SACH (Siddharth, Abhyuday, Chitra, Hardik) */}
-        <div className="mt-6 pt-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-white/40">
+        <div className="mt-6 pt-4 border-t border-white/5 flex flex-wrap items-center justify-start gap-3 sm:gap-4 text-[11px] text-white/40">
           <div className="flex items-center gap-2">
-            <span>Crafted & engineered</span>
-            <span>by</span>
+            <span>Crafted & engineered by</span>
             <button
               type="button"
               onClick={() => setShowDevModal(true)}
@@ -258,16 +257,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLega
               <span>SACH</span>
             </button>
           </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowDevModal(true)}
-              className="inline-flex items-center gap-1.5 text-white/45 hover:text-emerald-300 transition-colors cursor-pointer hover:underline text-xs"
-            >
-              <Users className="w-3.5 h-3.5 text-emerald-400/70" />
-              <span>Meet the Developers</span>
-            </button>
-          </div>
+
+          <span className="text-white/20 hidden sm:inline">•</span>
+
+          <button
+            type="button"
+            onClick={() => setShowDevModal(true)}
+            className="inline-flex items-center gap-1.5 text-white/50 hover:text-emerald-300 transition-colors cursor-pointer hover:underline text-xs"
+          >
+            <Phone className="w-3.5 h-3.5 text-emerald-400/70" />
+            <span>Contact the velopers</span>
+          </button>
         </div>
 
       </div>
