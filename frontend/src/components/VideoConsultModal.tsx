@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { SPECIALISTS_DATA, HOSPITAL_INFO, getDoctorImage } from '../data/content';
 import { Specialist, VideoConsultationBooking } from '../types';
 import { HospitalStore, BookingRecord, getTodayLocalDate, getTomorrowLocalDate } from '../services/hospitalStore';
-import { loadRazorpayScript, createBackendOrder, verifyBackendPayment } from '../services/razorpayClient';
+import { loadRazorpayScript, createBackendOrder, verifyBackendPayment, fetchRazorpayKey } from '../services/razorpayClient';
 import { 
   X, 
   Video, 
@@ -315,104 +315,126 @@ Wishing you a speedy and meaningful recovery!
 
   const handleCompleteRazorpayPayment = async () => {
     setIsProcessingPayment(true);
-    const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
     const consultFee = selectedDoctor.videoConsultFee !== undefined ? Number(selectedDoctor.videoConsultFee) : 1000;
     const amountInPaise = Math.max(100, Math.round(consultFee * 100)); // Minimum 100 paise (₹1.00) for Razorpay INR
 
-    // If Razorpay Key is provided in environment, trigger official Razorpay Checkout popup
-    if (razorpayKey && razorpayKey !== 'rzp_test_XXXXXXXXXXXXXX') {
-      const isLoaded = await loadRazorpayScript();
-      if (isLoaded && window.Razorpay) {
-        let orderData = null;
-        try {
-          orderData = await createBackendOrder({
-            doctorId: selectedDoctor.id,
-            doctorName: selectedDoctor.name,
-            patientName,
-            patientPhone,
-            patientEmail,
-            fee: consultFee,
-            amount: amountInPaise
-          });
-        } catch (e) {
-          console.warn('Backend order call notice:', e);
-        }
+    // 1. Resolve Razorpay Key (from env or dynamically from backend)
+    let activeKey = (import.meta.env.VITE_RAZORPAY_KEY_ID || '').trim();
+    if (!activeKey || activeKey === 'rzp_test_XXXXXXXXXXXXXX' || activeKey.includes('your_razorpay_key')) {
+      activeKey = await fetchRazorpayKey();
+    }
 
-        // Sanitize phone number for Razorpay: extract last 10 digits
-        const cleanPhone = (patientPhone || '').replace(/\D/g, '').slice(-10);
+    // 2. Load official Razorpay Checkout SDK
+    const isLoaded = await loadRazorpayScript();
 
-        const options = {
-          key: razorpayKey,
-          amount: amountInPaise,
-          currency: 'INR',
-          name: 'BSM Neuro Rehab',
-          description: `Video Consultation: ${selectedDoctor.name}`,
-          image: '/favicon.ico',
-          order_id: orderData?.id || undefined,
-          prefill: {
-            name: patientName.trim(),
-            contact: cleanPhone,
-            email: patientEmail ? patientEmail.trim() : 'consult@bsmneurorehab.in'
-          },
-          ...(cleanPhone.length === 10 ? {
-            readonly: {
-              contact: true
-            }
-          } : {}),
-          notes: {
-            doctor: selectedDoctor.name,
-            slot: `${selectedDate} ${selectedTimeSlot}`,
-            fee: `${consultFee}`
-          },
-          theme: {
-            color: '#193967'
-          },
-          handler: async function (response: any) {
-            console.log('💳 Razorpay payment success callback triggered:', response);
-            const realPaymentId = response.razorpay_payment_id || `pay_${Date.now()}`;
-            const realOrderId = response.razorpay_order_id || orderData?.id || `order_gateway_${realPaymentId.slice(-8)}`;
+    // 3. Request official order creation from backend
+    let orderData = null;
+    try {
+      const orderRes = await createBackendOrder({
+        doctorId: selectedDoctor.id,
+        doctorName: selectedDoctor.name,
+        patientName,
+        patientPhone,
+        patientEmail,
+        fee: consultFee,
+        amount: amountInPaise
+      });
+      orderData = orderRes?.order;
+      if (!activeKey && orderRes?.keyId) {
+        activeKey = orderRes.keyId;
+      }
+    } catch (e) {
+      console.warn('Backend order call notice:', e);
+    }
 
-            // 1. Immediately confirm and transition UI so user is never stuck
-            finalizeBooking(realPaymentId, realOrderId, consultFee);
+    // 4. If we have Razorpay key and SDK loaded, open official Razorpay Checkout modal
+    if (activeKey && isLoaded && window.Razorpay) {
+      // Sanitize phone number for Razorpay: extract last 10 digits
+      const cleanPhone = (patientPhone || '').replace(/\D/g, '').slice(-10);
 
-            // 2. In background, verify signature with backend and update real paid fee if different
-            try {
-              verifyBackendPayment({
-                razorpay_order_id: realOrderId,
-                razorpay_payment_id: realPaymentId,
-                razorpay_signature: response.razorpay_signature || '',
-                bookingId: selectedDoctor.id
-              }).then((verifyRes) => {
-                if (verifyRes && verifyRes.amount !== undefined && verifyRes.amount !== null) {
-                  const verifiedFee = Number(verifyRes.amount);
-                  if (verifiedFee !== consultFee) {
-                    HospitalStore.updateBookingFee(realOrderId, verifiedFee);
-                  }
-                }
-              }).catch(e => console.warn('Background verification notice:', e));
-            } catch (err) {
-              console.warn('Payment verification notice:', err);
-            }
-          },
-          modal: {
-            ondismiss: function () {
-              setIsProcessingPayment(false);
-            }
+      const options = {
+        key: activeKey,
+        amount: amountInPaise,
+        currency: 'INR',
+        name: 'BSM Neuro Rehab',
+        description: `Video Consultation: ${selectedDoctor.name}`,
+        image: '/favicon.ico',
+        order_id: orderData?.id || undefined,
+        prefill: {
+          name: patientName.trim(),
+          contact: cleanPhone,
+          email: patientEmail ? patientEmail.trim() : 'consult@bsmneurorehab.in'
+        },
+        ...(cleanPhone.length === 10 ? {
+          readonly: {
+            contact: true
           }
-        };
+        } : {}),
+        notes: {
+          doctor: selectedDoctor.name,
+          slot: `${selectedDate} ${selectedTimeSlot}`,
+          fee: `${consultFee}`
+        },
+        theme: {
+          color: '#193967'
+        },
+        handler: async function (response: any) {
+          console.log('💳 Razorpay payment success callback triggered:', response);
+          const realPaymentId = response.razorpay_payment_id || `pay_${Date.now()}`;
+          const realOrderId = response.razorpay_order_id || orderData?.id || `order_gateway_${realPaymentId.slice(-8)}`;
 
+          // Immediately confirm and transition UI so user is never stuck
+          finalizeBooking(realPaymentId, realOrderId, consultFee);
+
+          // Verify signature with backend in background
+          try {
+            verifyBackendPayment({
+              razorpay_order_id: realOrderId,
+              razorpay_payment_id: realPaymentId,
+              razorpay_signature: response.razorpay_signature || '',
+              bookingId: selectedDoctor.id
+            }).then((verifyRes) => {
+              if (verifyRes && verifyRes.amount !== undefined && verifyRes.amount !== null) {
+                const verifiedFee = Number(verifyRes.amount);
+                if (verifiedFee !== consultFee) {
+                  HospitalStore.updateBookingFee(realOrderId, verifiedFee);
+                }
+              }
+            }).catch(e => console.warn('Background verification notice:', e));
+          } catch (err) {
+            console.warn('Payment verification notice:', err);
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            setIsProcessingPayment(false);
+          }
+        }
+      };
+
+      try {
         const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', function (failRes: any) {
+          console.error('Razorpay payment failed:', failRes);
+          setIsProcessingPayment(false);
+          alert(`Payment Failed: ${failRes.error?.description || 'Transaction cancelled by user or bank.'}`);
+        });
         rzp.open();
         return;
+      } catch (openErr) {
+        console.error('Error opening Razorpay popup:', openErr);
       }
     }
 
-    // Default simulation fallback when live keys are pending
-    setTimeout(() => {
-      const generatedOrderId = `order_${Math.random().toString(36).substring(2, 11)}`;
-      const generatedPayId = `pay_${Math.random().toString(36).substring(2, 11)}`;
-      finalizeBooking(generatedPayId, generatedOrderId, consultFee);
-    }, 1200);
+    // 5. If key is missing or SDK failed, do NOT silently fake payment in production
+    setIsProcessingPayment(false);
+    alert(
+      '⚠️ Unable to launch Razorpay Payment.\n\n' +
+      'Please ensure:\n' +
+      '1. VITE_API_URL or backend connection is configured.\n' +
+      '2. RAZORPAY_KEY_ID is set in your Railway environment variables.\n\n' +
+      'Check browser console for more details.'
+    );
   };
 
   const handleCopyMeetLink = () => {

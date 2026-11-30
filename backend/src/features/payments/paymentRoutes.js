@@ -18,6 +18,18 @@ const router = express.Router();
 const paymentLog = new Map();
 
 // ─────────────────────────────────────────────
+// GET /api/payments/key
+// Returns public Razorpay key ID to frontend
+// ─────────────────────────────────────────────
+router.get('/key', (req, res) => {
+  res.json({
+    success: true,
+    keyId: process.env.RAZORPAY_KEY_ID || '',
+    isLive: !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
+  });
+});
+
+// ─────────────────────────────────────────────
 // POST /api/payments/create-order
 // Body: { doctorId, doctorName, patientName, patientPhone, patientEmail, bookingRef, fee, amount }
 // ─────────────────────────────────────────────
@@ -53,7 +65,7 @@ router.post('/create-order', async (req, res) => {
       message: '⚠️ Running in mock mode. Set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env to go live.'
     };
     paymentLog.set(mockOrder.id, { ...mockOrder, createdAt: new Date().toISOString() });
-    return res.status(201).json({ success: true, order: mockOrder });
+    return res.status(201).json({ success: true, order: mockOrder, keyId: process.env.RAZORPAY_KEY_ID || '' });
   }
 
   // ── LIVE MODE ────────────────────────────────────────────────────────────────
@@ -73,7 +85,7 @@ router.post('/create-order', async (req, res) => {
     });
     paymentLog.set(order.id, { ...order, createdAt: new Date().toISOString() });
     console.log(`✅ Razorpay Live Order Created: ${order.id} for ₹${orderAmount / 100}`);
-    return res.status(201).json({ success: true, order });
+    return res.status(201).json({ success: true, order, keyId: process.env.RAZORPAY_KEY_ID || '' });
   } catch (err) {
     console.error('Razorpay create-order error:', err);
     return res.status(500).json({ success: false, error: err.error?.description || err.message });

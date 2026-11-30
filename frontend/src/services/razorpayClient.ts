@@ -33,6 +33,39 @@ export interface PaymentVerificationResult {
   status?: string;
 }
 
+export function getBackendBaseUrl(): string {
+  const envUrl = (import.meta.env.VITE_API_URL || '').trim();
+  if (envUrl && !envUrl.includes('your-backend-api.onrender.com')) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  // When running in production on a custom domain or hosting platform, use relative URL if on same origin
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    return '';
+  }
+  return 'http://localhost:5000';
+}
+
+/**
+ * Dynamically fetch public Razorpay Key from backend if not baked into frontend bundle
+ */
+export async function fetchRazorpayKey(): Promise<string> {
+  const envKey = (import.meta.env.VITE_RAZORPAY_KEY_ID || '').trim();
+  if (envKey && envKey !== 'rzp_test_XXXXXXXXXXXXXX' && !envKey.includes('your_razorpay_key')) {
+    return envKey;
+  }
+  try {
+    const backendUrl = getBackendBaseUrl();
+    const res = await fetch(`${backendUrl}/api/payments/key`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.keyId) return data.keyId;
+    }
+  } catch (e) {
+    console.warn('Backend payment key fetch notice:', e);
+  }
+  return '';
+}
+
 /**
  * Load the official Razorpay Checkout SDK dynamically
  */
@@ -58,10 +91,9 @@ export function loadRazorpayScript(): Promise<boolean> {
 /**
  * Call backend to create Razorpay Order
  */
-export async function createBackendOrder(params: CreateOrderParams): Promise<RazorpayOrderResponse | null> {
+export async function createBackendOrder(params: CreateOrderParams): Promise<{ order: RazorpayOrderResponse | null; keyId?: string }> {
   try {
-    const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-    const backendUrl = rawUrl.replace(/\/+$/, '');
+    const backendUrl = getBackendBaseUrl();
     const response = await fetch(`${backendUrl}/api/payments/create-order`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -73,10 +105,10 @@ export async function createBackendOrder(params: CreateOrderParams): Promise<Raz
     }
 
     const data = await response.json();
-    return data.order || null;
+    return { order: data.order || null, keyId: data.keyId || '' };
   } catch (err) {
     console.warn('Backend order creation warning, fallback to direct checkout:', err);
-    return null;
+    return { order: null };
   }
 }
 
@@ -90,8 +122,7 @@ export async function verifyBackendPayment(paymentDetails: {
   bookingId: string;
 }): Promise<PaymentVerificationResult> {
   try {
-    const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-    const backendUrl = rawUrl.replace(/\/+$/, '');
+    const backendUrl = getBackendBaseUrl();
     const response = await fetch(`${backendUrl}/api/payments/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
