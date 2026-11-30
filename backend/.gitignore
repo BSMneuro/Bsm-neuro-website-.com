@@ -1,0 +1,10 @@
+.vercel
+.env*
+!.env.example
+node_modules/
+credential*.json
+token.json
+generated_doctor_meet_links.json
+rzp-key*.csv
+*.log
+

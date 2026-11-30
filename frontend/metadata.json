@@ -1,0 +1,8 @@
+{
+  "name": "Remix BSM Neuro-Rehabilitation \u0026 Healthcare",
+  "description": "BSM Neuro Rehab Hospital & Child Development Centre in Jaipur, Rajasthan. 18+ years of clinical excellence in stroke recovery, paralysis treatment, cerebral palsy, and specialized physiotherapy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

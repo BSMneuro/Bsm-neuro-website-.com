@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.bsmneurorehab.in/sitemap.xml
+
+# Disallow admin and private routes
+Disallow: /admin
+Disallow: /api/
+

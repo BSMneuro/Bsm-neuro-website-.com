@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  --color-navy: #234A83;
+  --color-navy-dark: #193660;
+  --color-navy-light: #325f9e;
+  
+  --color-health-blue: #3978B8;
+  --color-health-light: #EBF3FA;
+  
+  --color-teal: #25865B;
+  --color-teal-dark: #1c6846;
+  --color-teal-light: #34a572;
+  
+  --color-mint: #EAF5EF;
+  --color-mint-light: #F4FAF7;
+  
+  --color-clinical-bg: #F5F8FC;
+  --color-clinical-text: #243247;
+  --color-clinical-muted: #586981;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: #243247;
+  background-color: #F5F8FC;
+}
+

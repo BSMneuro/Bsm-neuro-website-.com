@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+credential*.json
+token.json
+generated_doctor_meet_links.json
+rzp-key.csv
