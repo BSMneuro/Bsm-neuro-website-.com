@@ -246,8 +246,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLega
         {/* Developer Mark: SACH (Siddharth, Abhyuday, Chitra, Hardik) */}
         <div className="mt-6 pt-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-white/40">
           <div className="flex items-center gap-2">
-            <span>Crafted & engineered with</span>
-            <span className="text-rose-400">❤</span>
+            <span>Crafted & engineered</span>
             <span>by</span>
             <button
               type="button"
