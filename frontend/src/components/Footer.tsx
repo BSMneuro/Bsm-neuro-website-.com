@@ -244,9 +244,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLega
         </div>
 
         {/* Developer Mark: SACH (Siddharth, Abhyuday, Chitra, Hardik) */}
-        <div className="mt-6 pt-4 border-t border-white/5 flex flex-wrap items-center justify-start gap-3 sm:gap-4 text-[11px] text-white/40">
+        <div className="mt-6 pt-4 border-t border-white/5 flex flex-col items-start gap-2 text-[11px] text-white/40">
           <div className="flex items-center gap-2">
-            <span>Crafted & engineered by</span>
+            <span>Made by</span>
             <button
               type="button"
               onClick={() => setShowDevModal(true)}
@@ -257,8 +257,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLega
               <span>SACH</span>
             </button>
           </div>
-
-          <span className="text-white/20 hidden sm:inline">•</span>
 
           <button
             type="button"
