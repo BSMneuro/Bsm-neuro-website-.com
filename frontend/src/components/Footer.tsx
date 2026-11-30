@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Logo } from './Logo';
-import { Phone, Mail, MapPin, ArrowUp, MessageCircle, ExternalLink, Lock, Instagram, Shield } from 'lucide-react';
+import { Phone, Mail, MapPin, ArrowUp, MessageCircle, ExternalLink, Lock, Instagram, Shield, Code2, Users, X, Heart } from 'lucide-react';
 import { HOSPITAL_INFO } from '../data/content';
 
 interface FooterProps {
@@ -11,6 +11,7 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLegal }) => {
   const [clickCount, setClickCount] = useState(0);
   const [showAdminTrigger, setShowAdminTrigger] = useState(false);
+  const [showDevModal, setShowDevModal] = useState(false);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -242,7 +243,138 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminPanel, onNavigateLega
           </div>
         </div>
 
+        {/* Developer Mark: SACH (Siddharth, Abhyuday, Chitra, Hardik) */}
+        <div className="mt-6 pt-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-white/40">
+          <div className="flex items-center gap-2">
+            <span>Crafted & engineered with</span>
+            <span className="text-rose-400">❤</span>
+            <span>by</span>
+            <button
+              type="button"
+              onClick={() => setShowDevModal(true)}
+              className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-cyan-500/15 hover:from-emerald-500/30 hover:via-teal-500/30 hover:to-cyan-500/30 border border-emerald-400/30 hover:border-emerald-300 text-emerald-300 hover:text-white transition-all font-mono font-bold tracking-widest text-xs cursor-pointer shadow-sm hover:shadow-emerald-500/25 active:scale-95"
+              title="Click to view developers (SACH)"
+            >
+              <Code2 className="w-3.5 h-3.5 text-emerald-400 group-hover:rotate-12 transition-transform" />
+              <span>SACH</span>
+            </button>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowDevModal(true)}
+              className="inline-flex items-center gap-1.5 text-white/45 hover:text-emerald-300 transition-colors cursor-pointer hover:underline text-xs"
+            >
+              <Users className="w-3.5 h-3.5 text-emerald-400/70" />
+              <span>Meet the Developers</span>
+            </button>
+          </div>
+        </div>
+
       </div>
+
+      {/* Developer Details Modal */}
+      {showDevModal && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn"
+          onClick={() => setShowDevModal(false)}
+        >
+          <div 
+            className="relative w-full max-w-md bg-gradient-to-b from-[#132A4D] via-[#0E203B] to-[#091527] border border-emerald-500/30 rounded-2xl p-6 shadow-2xl text-white overflow-hidden animate-scaleUp"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Ambient aesthetic glow */}
+            <div className="absolute -top-14 -right-14 w-36 h-36 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-14 -left-14 w-36 h-36 bg-cyan-500/20 rounded-full blur-2xl pointer-events-none" />
+
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-4 border-b border-white/10 relative z-10">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center font-mono font-black text-lg text-white shadow-lg shadow-emerald-500/30 border border-emerald-300/40">
+                  SACH
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-white flex items-center gap-1.5">
+                    Engineering Team
+                  </h3>
+                  <p className="text-xs text-emerald-400 font-mono font-semibold tracking-wider">
+                    Team SACH
+                  </p>
+                </div>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setShowDevModal(false)}
+                className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+                title="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Developers List */}
+            <div className="my-5 space-y-2.5 relative z-10">
+              <p className="text-[11px] font-semibold text-white/50 uppercase tracking-wider">Developers</p>
+              
+              {[
+                { name: 'Siddharth Kumar', role: 'Full-Stack Developer & Architecture', letter: 'S' },
+                { name: 'Abhyuday Jain', role: 'Full-Stack Developer & Features', letter: 'A' },
+                { name: 'Chitra Saini', role: 'Frontend & UI/UX Developer', letter: 'C' },
+                { name: 'Hardik Mathur', role: 'Backend & Systems Integration', letter: 'H' },
+              ].map((dev) => (
+                <div 
+                  key={dev.name} 
+                  className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-emerald-500/30 transition-all"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500/30 to-teal-500/20 text-emerald-300 border border-emerald-400/30 flex items-center justify-center font-bold text-sm font-mono shadow-sm">
+                      {dev.letter}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-white/95">{dev.name}</p>
+                      <p className="text-[11px] text-white/55">{dev.role}</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
+                    Dev
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Contact Information */}
+            <div className="pt-4 border-t border-white/10 space-y-2.5 relative z-10">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-semibold text-white/50 uppercase tracking-wider">Direct Contact</p>
+                <span className="text-xs font-mono font-bold text-emerald-400">9142017698</span>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <a
+                  href="tel:9142017698"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs transition-all shadow-md shadow-emerald-700/30 cursor-pointer active:scale-98"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Call: 9142017698</span>
+                </a>
+                <a
+                  href="https://wa.me/919142017698"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs transition-all cursor-pointer active:scale-98"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>WhatsApp Chat</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Footer Tagline */}
+            <p className="mt-4 text-center text-[11px] text-white/40 relative z-10 flex items-center justify-center gap-1">
+              <span>Engineered with excellence for BSM Neuro Rehab</span>
+            </p>
+          </div>
+        </div>
+      )}
     </footer>
   );
 };
