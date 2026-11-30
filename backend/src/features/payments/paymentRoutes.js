@@ -11,6 +11,7 @@
 import express from 'express';
 import crypto from 'crypto';
 import { getRazorpay } from '../../config/razorpay.js';
+import Booking from '../../models/Booking.js';
 
 const router = express.Router();
 
@@ -162,39 +163,87 @@ router.post('/verify', async (req, res) => {
 
 // ─────────────────────────────────────────────
 // POST /api/payments/webhook
+// Razorpay official webhook receiver with signature validation & MongoDB sync
 // ─────────────────────────────────────────────
-router.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
   const signature = req.headers['x-razorpay-signature'];
 
-  if (webhookSecret && signature) {
+  if (webhookSecret) {
+    if (!signature) {
+      console.warn('⚠️ Webhook received without x-razorpay-signature header');
+      return res.status(400).json({ success: false, error: 'Missing x-razorpay-signature header' });
+    }
+
+    const rawBody = Buffer.isBuffer(req.body)
+      ? req.body
+      : (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+
     const expectedSig = crypto
       .createHmac('sha256', webhookSecret)
-      .update(req.body)
+      .update(rawBody)
       .digest('hex');
 
     if (expectedSig !== signature) {
+      console.error('❌ Razorpay Webhook signature mismatch.');
       return res.status(400).json({ success: false, error: 'Webhook signature mismatch.' });
     }
   }
 
   try {
-    const event = JSON.parse(req.body.toString());
+    const rawBodyStr = Buffer.isBuffer(req.body)
+      ? req.body.toString('utf8')
+      : (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+    const event = JSON.parse(rawBodyStr);
     const eventType = event.event;
-    console.log(`📦 Razorpay Webhook: ${eventType}`);
+    console.log(`📦 Razorpay Webhook Event: ${eventType}`);
 
     if (eventType === 'payment.captured' || eventType === 'order.paid') {
       const payment = event.payload.payment?.entity;
       const orderId = payment?.order_id;
-      if (orderId && paymentLog.has(orderId)) {
-        const entry = paymentLog.get(orderId);
-        entry.paymentStatus = 'Paid';
-        entry.razorpayPaymentId = payment.id;
-        entry.capturedAt = new Date().toISOString();
+      if (orderId) {
+        if (paymentLog.has(orderId)) {
+          const entry = paymentLog.get(orderId);
+          entry.paymentStatus = 'Paid';
+          entry.razorpayPaymentId = payment.id;
+          entry.capturedAt = new Date().toISOString();
+        }
+
+        // Synchronize with persistent MongoDB collection
+        try {
+          const updated = await Booking.findOneAndUpdate(
+            { $or: [{ razorpayOrderId: orderId }, { id: orderId }] },
+            { 
+              paymentStatus: 'Paid', 
+              razorpayPaymentId: payment.id,
+              bookingStatus: 'Confirmed'
+            },
+            { new: true }
+          );
+          if (updated) {
+            console.log(`✅ Webhook verified & updated MongoDB Booking for order: ${orderId}`);
+          }
+        } catch (dbErr) {
+          console.warn('Webhook MongoDB update warning:', dbErr.message);
+        }
+      }
+    } else if (eventType === 'payment.failed') {
+      const payment = event.payload.payment?.entity;
+      const orderId = payment?.order_id;
+      if (orderId) {
+        try {
+          await Booking.findOneAndUpdate(
+            { $or: [{ razorpayOrderId: orderId }, { id: orderId }] },
+            { paymentStatus: 'Pending' }
+          );
+          console.log(`⚠️ Webhook recorded payment failed for order: ${orderId}`);
+        } catch (dbErr) {
+          console.warn('Webhook MongoDB update warning:', dbErr.message);
+        }
       }
     }
   } catch (e) {
-    console.warn('Webhook parse warning:', e.message);
+    console.warn('Webhook processing error:', e.message);
   }
 
   return res.json({ success: true, received: true });
