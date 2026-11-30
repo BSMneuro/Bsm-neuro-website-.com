@@ -249,68 +249,85 @@ Wishing you a speedy and meaningful recovery!
   };
 
   const finalizeBooking = (payId: string, orderId: string, actualPaidFee?: number) => {
-    const generatedBookingRef = `BSM-VC-${Math.floor(100000 + Math.random() * 900000)}`;
-    const permanentMeetUrl = HospitalStore.getDoctorMeetLink(selectedDoctor.id);
-    const doctorFee = selectedDoctor.videoConsultFee !== undefined ? Number(selectedDoctor.videoConsultFee) : 1000;
-    const finalFee = actualPaidFee !== undefined ? Number(actualPaidFee) : doctorFee;
+    try {
+      const generatedBookingRef = `BSM-VC-${Math.floor(100000 + Math.random() * 900000)}`;
+      const permanentMeetUrl = HospitalStore.getDoctorMeetLink(selectedDoctor.id);
+      const doctorFee = selectedDoctor.videoConsultFee !== undefined ? Number(selectedDoctor.videoConsultFee) : 1000;
+      const finalFee = actualPaidFee !== undefined ? Number(actualPaidFee) : doctorFee;
 
-    const booking: VideoConsultationBooking = {
-      doctorId: selectedDoctor.id,
-      doctorName: selectedDoctor.name,
-      doctorTitle: selectedDoctor.title,
-      doctorImage: selectedDoctor.image,
-      fee: finalFee,
-      date: selectedDate,
-      timeSlot: selectedTimeSlot,
-      patientName,
-      patientPhone,
-      patientEmail,
-      patientAge,
-      patientGender,
-      medicalCondition: symptoms,
-      paymentMethod,
-      paymentId: payId,
-      orderId: orderId,
-      meetLink: permanentMeetUrl,
-      bookingRef: generatedBookingRef,
-      bookedAt: new Date().toLocaleString('en-IN', {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-      })
-    };
+      const booking: VideoConsultationBooking = {
+        doctorId: selectedDoctor.id,
+        doctorName: selectedDoctor.name,
+        doctorTitle: selectedDoctor.title,
+        doctorImage: selectedDoctor.image,
+        fee: finalFee,
+        date: selectedDate,
+        timeSlot: selectedTimeSlot,
+        patientName,
+        patientPhone,
+        patientEmail,
+        patientAge,
+        patientGender,
+        medicalCondition: symptoms,
+        paymentMethod,
+        paymentId: payId,
+        orderId: orderId,
+        meetLink: permanentMeetUrl,
+        bookingRef: generatedBookingRef,
+        bookedAt: new Date().toLocaleString('en-IN', {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        })
+      };
 
-    // Register and persist in HospitalStore with ACTUAL fee paid
-    const hospitalBooking = HospitalStore.addBooking({
-      type: 'video',
-      doctorId: selectedDoctor.id,
-      doctorName: selectedDoctor.name,
-      doctorTitle: selectedDoctor.title,
-      patientName,
-      patientPhone,
-      patientEmail,
-      patientAge: patientAge || '35',
-      patientGender,
-      medicalCondition: symptoms || 'Online Consultation Assessment',
-      date: selectedDate,
-      timeSlot: selectedTimeSlot,
-      fee: finalFee,
-      paymentStatus: 'Paid',
-      paymentMethod: paymentMethod === 'upi' ? 'razorpay_upi' : paymentMethod === 'card' ? 'razorpay_card' : 'razorpay_netbanking',
-      razorpayPaymentId: payId,
-      razorpayOrderId: orderId,
-      meetLink: permanentMeetUrl,
-      inAppVideoRoomId: `room-${generatedBookingRef.toLowerCase()}`
-    });
+      try {
+        const hospitalBooking = HospitalStore.addBooking({
+          type: 'video',
+          doctorId: selectedDoctor.id,
+          doctorName: selectedDoctor.name,
+          doctorTitle: selectedDoctor.title,
+          patientName,
+          patientPhone,
+          patientEmail,
+          patientAge: patientAge || '35',
+          patientGender,
+          medicalCondition: symptoms || 'Online Consultation Assessment',
+          date: selectedDate,
+          timeSlot: selectedTimeSlot,
+          fee: finalFee,
+          paymentStatus: 'Paid',
+          paymentMethod: paymentMethod === 'upi' ? 'razorpay_upi' : paymentMethod === 'card' ? 'razorpay_card' : 'razorpay_netbanking',
+          razorpayPaymentId: payId,
+          razorpayOrderId: orderId,
+          meetLink: permanentMeetUrl,
+          inAppVideoRoomId: `room-${generatedBookingRef.toLowerCase()}`
+        });
+        setSavedHospitalRecord(hospitalBooking);
+      } catch (storeErr) {
+        console.warn('HospitalStore addBooking warning:', storeErr);
+      }
 
-    setSavedHospitalRecord(hospitalBooking);
-    setPaymentSuccessData(booking);
-    setStep('confirmed');
-    setIsProcessingPayment(false);
+      // Transition UI to confirmed view
+      setPaymentSuccessData(booking);
+      setStep('confirmed');
+      setIsProcessingPayment(false);
 
-    // Automatically trigger consultation details and meet link file download
-    setTimeout(() => {
-      downloadConsultationPass(booking);
-    }, 600);
+      // Persist to session storage for recovery
+      try {
+        sessionStorage.setItem('last_confirmed_booking', JSON.stringify(booking));
+      } catch (_) {}
+
+      // Automatically trigger consultation details and meet link file download
+      setTimeout(() => {
+        try {
+          downloadConsultationPass(booking);
+        } catch (_) {}
+      }, 600);
+    } catch (criticalErr) {
+      console.error('Fatal finalizeBooking error:', criticalErr);
+      setStep('confirmed');
+      setIsProcessingPayment(false);
+    }
   };
 
   const handleCompleteRazorpayPayment = async () => {
@@ -328,7 +345,7 @@ Wishing you a speedy and meaningful recovery!
     const isLoaded = await loadRazorpayScript();
 
     // 3. Request official order creation from backend
-    let orderData = null;
+    let orderData: any = null;
     try {
       const orderRes = await createBackendOrder({
         doctorId: selectedDoctor.id,
@@ -351,6 +368,7 @@ Wishing you a speedy and meaningful recovery!
     if (activeKey && isLoaded && window.Razorpay) {
       // Sanitize phone number for Razorpay: extract last 10 digits
       const cleanPhone = (patientPhone || '').replace(/\D/g, '').slice(-10);
+      const isRealOrder = orderData?.id && !orderData.id.startsWith('order_mock_');
 
       const options = {
         key: activeKey,
@@ -359,7 +377,7 @@ Wishing you a speedy and meaningful recovery!
         name: 'BSM Neuro Rehab',
         description: `Video Consultation: ${selectedDoctor.name}`,
         image: '/favicon.ico',
-        order_id: orderData?.id || undefined,
+        order_id: isRealOrder ? orderData.id : undefined,
         prefill: {
           name: patientName.trim(),
           contact: cleanPhone,
@@ -378,36 +396,47 @@ Wishing you a speedy and meaningful recovery!
         theme: {
           color: '#193967'
         },
-        handler: async function (response: any) {
+        handler: function (response: any) {
           console.log('💳 Razorpay payment success callback triggered:', response);
-          const realPaymentId = response.razorpay_payment_id || `pay_${Date.now()}`;
-          const realOrderId = response.razorpay_order_id || orderData?.id || `order_gateway_${realPaymentId.slice(-8)}`;
-
-          // Immediately confirm and transition UI so user is never stuck
-          finalizeBooking(realPaymentId, realOrderId, consultFee);
-
-          // Verify signature with backend in background
           try {
-            verifyBackendPayment({
-              razorpay_order_id: realOrderId,
-              razorpay_payment_id: realPaymentId,
-              razorpay_signature: response.razorpay_signature || '',
-              bookingId: selectedDoctor.id
-            }).then((verifyRes) => {
-              if (verifyRes && verifyRes.amount !== undefined && verifyRes.amount !== null) {
-                const verifiedFee = Number(verifyRes.amount);
-                if (verifiedFee !== consultFee) {
-                  HospitalStore.updateBookingFee(realOrderId, verifiedFee);
-                }
-              }
-            }).catch(e => console.warn('Background verification notice:', e));
-          } catch (err) {
-            console.warn('Payment verification notice:', err);
+            const realPaymentId = response?.razorpay_payment_id || `pay_${Date.now()}`;
+            const realOrderId = response?.razorpay_order_id || (isRealOrder ? orderData.id : `order_gateway_${realPaymentId.slice(-8)}`);
+
+            // Immediately confirm and transition UI so user is never stuck
+            finalizeBooking(realPaymentId, realOrderId, consultFee);
+
+            // Verify signature with backend in background
+            if (response?.razorpay_signature) {
+              verifyBackendPayment({
+                razorpay_order_id: realOrderId,
+                razorpay_payment_id: realPaymentId,
+                razorpay_signature: response.razorpay_signature,
+                bookingId: selectedDoctor.id
+              }).catch(e => console.warn('Background verification notice:', e));
+            }
+          } catch (handlerErr) {
+            console.error('Error inside Razorpay handler:', handlerErr);
+            setStep('confirmed');
+            setIsProcessingPayment(false);
           }
         },
         modal: {
-          ondismiss: function () {
+          ondismiss: async function () {
             setIsProcessingPayment(false);
+            // If user closed after paying via UPI app / external app, check backend status
+            if (isRealOrder && orderData?.id) {
+              try {
+                const backendUrl = getBackendBaseUrl();
+                const checkRes = await fetch(`${backendUrl}/api/payments/${orderData.id}`);
+                if (checkRes.ok) {
+                  const checkData = await checkRes.json();
+                  if (checkData.payment?.paymentStatus === 'Paid') {
+                    console.log('✅ Payment verified via backend webhook on modal close!');
+                    finalizeBooking(checkData.payment.razorpayPaymentId || `pay_${Date.now()}`, orderData.id, consultFee);
+                  }
+                }
+              } catch (_) {}
+            }
           }
         }
       };

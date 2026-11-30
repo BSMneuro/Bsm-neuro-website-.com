@@ -252,13 +252,34 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
 // ─────────────────────────────────────────────
 // GET /api/payments/:orderId
 // ─────────────────────────────────────────────
-router.get('/:orderId', (req, res) => {
+router.get('/:orderId', async (req, res) => {
   const { orderId } = req.params;
   const entry = paymentLog.get(orderId);
-  if (!entry) {
-    return res.status(404).json({ success: false, message: 'Order not found' });
+  if (entry) {
+    return res.json({ success: true, payment: entry });
   }
-  return res.json({ success: true, payment: entry });
+
+  // Check persistent MongoDB Booking if in-memory log doesn't have it
+  try {
+    const booking = await Booking.findOne({
+      $or: [{ razorpayOrderId: orderId }, { id: orderId }]
+    });
+    if (booking) {
+      return res.json({
+        success: true,
+        payment: {
+          orderId: booking.razorpayOrderId || booking.id,
+          paymentStatus: booking.paymentStatus,
+          razorpayPaymentId: booking.razorpayPaymentId,
+          fee: booking.fee
+        }
+      });
+    }
+  } catch (err) {
+    console.warn('DB order search notice:', err.message);
+  }
+
+  return res.status(404).json({ success: false, message: 'Order not found' });
 });
 
 export default router;
