@@ -250,6 +250,21 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
 });
 
 // ─────────────────────────────────────────────
+// GET /api/payments/webhook
+// Health / status endpoint for browser checks
+// ─────────────────────────────────────────────
+router.get('/webhook', (req, res) => {
+  res.json({
+    success: true,
+    status: 'active',
+    endpoint: 'POST /api/payments/webhook',
+    message: 'Razorpay webhook endpoint is active and listening for POST events from Razorpay.',
+    webhookSecretConfigured: !!process.env.RAZORPAY_WEBHOOK_SECRET,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// ─────────────────────────────────────────────
 // GET /api/payments/:orderId
 // ─────────────────────────────────────────────
 router.get('/:orderId', async (req, res) => {
