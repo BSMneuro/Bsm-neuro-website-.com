@@ -33,14 +33,16 @@ export interface PaymentVerificationResult {
   status?: string;
 }
 
+const LIVE_RAILWAY_BACKEND = 'https://bsm-hospital-backend-production.up.railway.app';
+
 export function getBackendBaseUrl(): string {
   const envUrl = (import.meta.env.VITE_API_URL || '').trim();
   if (envUrl && !envUrl.includes('your-backend-api.onrender.com')) {
     return envUrl.replace(/\/+$/, '');
   }
-  // When running in production on a custom domain or hosting platform, use relative URL if on same origin
+  // If running in production browser (not on local machine), always use the live Railway backend
   if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    return '';
+    return LIVE_RAILWAY_BACKEND;
   }
   return 'http://localhost:5000';
 }
@@ -91,24 +93,28 @@ export function loadRazorpayScript(): Promise<boolean> {
 /**
  * Call backend to create Razorpay Order
  */
-export async function createBackendOrder(params: CreateOrderParams): Promise<{ order: RazorpayOrderResponse | null; keyId?: string }> {
+export async function createBackendOrder(params: CreateOrderParams): Promise<{ order: RazorpayOrderResponse | null; keyId?: string; error?: string }> {
   try {
     const backendUrl = getBackendBaseUrl();
+    console.log('📦 [PAYMENT LOG] Calling backend create-order at:', `${backendUrl}/api/payments/create-order`, params);
     const response = await fetch(`${backendUrl}/api/payments/create-order`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
     });
 
+    const data = await response.json().catch(() => null);
     if (!response.ok) {
-      throw new Error(`Order creation failed with status ${response.status}`);
+      const errMsg = data?.error || `Backend returned HTTP ${response.status}`;
+      console.error('❌ [PAYMENT ERROR] create-order response not OK:', errMsg, data);
+      return { order: null, error: errMsg };
     }
 
-    const data = await response.json();
-    return { order: data.order || null, keyId: data.keyId || '' };
-  } catch (err) {
-    console.warn('Backend order creation warning, fallback to direct checkout:', err);
-    return { order: null };
+    console.log('✅ [PAYMENT LOG] Backend order created successfully:', data?.order);
+    return { order: data?.order || null, keyId: data?.keyId || '' };
+  } catch (err: any) {
+    console.error('❌ [PAYMENT ERROR] Network error creating order:', err.message);
+    return { order: null, error: err.message };
   }
 }
 

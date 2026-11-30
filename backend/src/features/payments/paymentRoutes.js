@@ -148,6 +148,29 @@ router.post('/verify', async (req, res) => {
     if (realPaidAmount !== null) entry.amount = realPaidAmount * 100;
   }
 
+  // Update persistent MongoDB Booking
+  try {
+    const updateCriteria = [];
+    if (effectiveOrderId) updateCriteria.push({ razorpayOrderId: effectiveOrderId });
+    if (bookingId) updateCriteria.push({ id: bookingId });
+    if (razorpay_payment_id) updateCriteria.push({ razorpayPaymentId: razorpay_payment_id });
+
+    if (updateCriteria.length > 0) {
+      await Booking.findOneAndUpdate(
+        { $or: updateCriteria },
+        { 
+          paymentStatus: 'Paid',
+          razorpayPaymentId: razorpay_payment_id,
+          razorpayOrderId: effectiveOrderId,
+          bookingStatus: 'Confirmed'
+        }
+      );
+      console.log(`✅ [BACKEND VERIFY] Synced Paid status to MongoDB for order: ${effectiveOrderId}`);
+    }
+  } catch (dbErr) {
+    console.warn('⚠️ [BACKEND VERIFY DB WARNING]:', dbErr.message);
+  }
+
   return res.json({
     success: true,
     verified: true,

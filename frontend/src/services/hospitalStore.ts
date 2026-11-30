@@ -1,6 +1,20 @@
 import { SPECIALISTS_DATA, HOSPITAL_INFO } from '../data/content';
 import { Specialist } from '../types';
 
+const LIVE_RAILWAY_BACKEND = 'https://bsm-hospital-backend-production.up.railway.app';
+
+export function getBackendBaseUrl(): string {
+  const envUrl = (import.meta.env.VITE_API_URL || '').trim();
+  if (envUrl && !envUrl.includes('your-backend-api.onrender.com')) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  // When running on production domain (e.g. Vercel or Custom Domain), route to live Railway backend
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    return LIVE_RAILWAY_BACKEND;
+  }
+  return 'http://localhost:5000';
+}
+
 export interface PatientRecord {
   id: string;
   name: string;
@@ -333,8 +347,7 @@ export class HospitalStore {
     this.saveDoctorSchedules([...schedules, newSchedule]);
 
     // Sync new doctor to MongoDB backend with Google Meet link
-    const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-    const backendUrl = rawUrl.replace(/\/+$/, '');
+    const backendUrl = getBackendBaseUrl();
     fetch(`${backendUrl}/api/doctors`, {
       method: 'POST',
       headers: { 
@@ -373,8 +386,7 @@ export class HospitalStore {
 
     // Sync update to MongoDB backend
     if (fullUpdatedDoc) {
-      const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const backendUrl = rawUrl.replace(/\/+$/, '');
+      const backendUrl = getBackendBaseUrl();
       fetch(`${backendUrl}/api/doctors/${doctorId}`, {
         method: 'PUT',
         headers: { 
@@ -402,8 +414,7 @@ export class HospitalStore {
       }
 
       // Sync delete to MongoDB backend
-      const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const backendUrl = rawUrl.replace(/\/+$/, '');
+      const backendUrl = getBackendBaseUrl();
       fetch(`${backendUrl}/api/doctors/${doctorId}`, {
         method: 'DELETE',
         headers: {
@@ -430,8 +441,7 @@ export class HospitalStore {
   // Generate a live Google Meet room directly via backend Google Calendar API
   static async generateLiveMeetRoom(doctorName: string): Promise<{ success: boolean; meetLink?: string; meetCode?: string; eventId?: string; error?: string }> {
     try {
-      const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const backendUrl = rawUrl.replace(/\/+$/, '');
+      const backendUrl = getBackendBaseUrl();
       const res = await fetch(`${backendUrl}/api/video/generate-meet`, {
         method: 'POST',
         headers: {
@@ -515,8 +525,7 @@ export class HospitalStore {
     this.upsertPatientFromBooking(newRecord);
 
     // Synchronize to backend API (Node + Express / MongoDB)
-    const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-    const backendUrl = rawUrl.replace(/\/+$/, '');
+    const backendUrl = getBackendBaseUrl();
     fetch(`${backendUrl}/api/bookings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -543,8 +552,7 @@ export class HospitalStore {
     this.saveBookings(updated);
 
     // Sync status change to backend API
-    const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-    const backendUrl = rawUrl.replace(/\/+$/, '');
+    const backendUrl = getBackendBaseUrl();
     fetch(`${backendUrl}/api/bookings/${bookingId}/status`, {
       method: 'PATCH',
       headers: { 
@@ -573,8 +581,7 @@ export class HospitalStore {
 
   static async syncWithBackend(): Promise<void> {
     try {
-      const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const backendUrl = rawUrl.replace(/\/+$/, '');
+      const backendUrl = getBackendBaseUrl();
 
       // 1. Sync Bookings
       const res = await fetch(`${backendUrl}/api/bookings`);
@@ -726,8 +733,7 @@ export class HospitalStore {
 
   static async loginAdmin(passkey: string): Promise<{ success: boolean; error?: string; remainingAttempts?: number; locked?: boolean }> {
     try {
-      const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const apiUrl = rawUrl.replace(/\/+$/, '');
+      const apiUrl = getBackendBaseUrl();
       const res = await fetch(`${apiUrl}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
