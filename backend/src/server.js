@@ -91,7 +91,7 @@ app.get('/', (_req, res) => {
 });
 
 // ── Health Check ──────────────────────────────────────────────────────────────
-app.get('/api/health', (req, res) => {
+app.get(['/health', '/api/health'], (req, res) => {
   res.status(200).json({
     status: 'ok',
     service: 'BSM Neuro Rehab API',
@@ -136,7 +136,7 @@ app.use((err, req, res, _next) => {
 
 // ── Start Server ──────────────────────────────────────────────────────────────
 if (process.env.VERCEL !== '1') {
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log('\n🏥 BSM Neuro Rehab Hospital — Backend API');
     console.log('==========================================');
     console.log(`🚀 Server running at: http://localhost:${PORT}`);

@@ -8,6 +8,7 @@
     "backend"
   ],
   "scripts": {
+    "start": "node backend/src/server.js",
     "dev": "node node_modules/vite/bin/vite.js frontend --port 3000 --host 0.0.0.0",
     "dev:frontend": "node node_modules/vite/bin/vite.js frontend --port 3000 --host 0.0.0.0",
     "dev:backend": "node --watch backend/src/server.js",
