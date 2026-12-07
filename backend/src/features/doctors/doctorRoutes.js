@@ -204,7 +204,7 @@ router.post('/', requireAdminAuth, async (req, res) => {
 router.put('/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
+    const { _id, __v, createdAt, updatedAt, ...updates } = req.body;
 
     if (isDBConnected()) {
       const updated = await Doctor.findOneAndUpdate(

@@ -264,25 +264,19 @@ export class HospitalStore {
       if (stored) {
         const parsed: Specialist[] = JSON.parse(stored);
         if (parsed && parsed.length > 0) {
-          // Always ensure the 4 core faculty have their authentic images and details from SPECIALISTS_DATA
+          // Backfill only missing fields (e.g. default image) from SPECIALISTS_DATA without overwriting admin edits
           let updated = false;
           const merged = parsed.map(doc => {
             const seed = SPECIALISTS_DATA.find(s => s.id === doc.id);
             if (seed) {
-              if (doc.image !== seed.image || doc.name !== seed.name || doc.title !== seed.title || doc.qualifications !== seed.qualifications || doc.experience !== seed.experience || doc.bio !== seed.bio || doc.isPlaceholder) {
+              const resolvedImage = (doc.image && doc.image.trim() !== '') ? doc.image : seed.image;
+              if (doc.image !== resolvedImage || doc.isPlaceholder) {
                 updated = true;
               }
               return {
+                ...seed,
                 ...doc,
-                name: seed.name,
-                title: seed.title,
-                qualifications: seed.qualifications,
-                experience: seed.experience,
-                bio: seed.bio,
-                specialties: seed.specialties,
-                whatTheyTreat: seed.whatTheyTreat,
-                videoConsultFee: seed.videoConsultFee,
-                image: seed.image,
+                image: resolvedImage,
                 isPlaceholder: false
               };
             }
